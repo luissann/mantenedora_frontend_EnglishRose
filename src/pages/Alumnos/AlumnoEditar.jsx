@@ -117,7 +117,7 @@ export default function AlumnoEditarPage() {
 
     const programasOriginal = (alumno.programas || []).map((ap) => ({
       id: ap.id,
-      horarios: (ap.horarios || []).map((h) => ({ id: h.id })),
+      horarios: (ap.horarios || []).map((h) => ({ id: h.id, dia_semana: h.dia_semana })),
     }));
     programasOriginalRef.current = programasOriginal;
 

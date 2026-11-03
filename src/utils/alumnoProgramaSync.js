@@ -11,6 +11,7 @@ import {
 } from '../api/alumnoProgramas';
 import { crearHorario, actualizarHorario, eliminarHorario } from '../api/horarios';
 import { DIA_ROTATIVO } from './constants';
+import { planificarHorarios } from './planHorarios';
 
 function buildAlumnoProgramaPayload(idAlumno, programa) {
   return {
@@ -65,21 +66,15 @@ export async function sincronizarProgramasYHorarios(idAlumno, programasForm, pro
     }
 
     const original = programasOriginal.find((p) => Number(p.id) === Number(programa.id));
-    const originalHorarios = original?.horarios || [];
-    const formHorarioIds = new Set((programa.horarios || []).filter((h) => h.id).map((h) => Number(h.id)));
 
-    for (const horario of originalHorarios) {
-      if (!formHorarioIds.has(Number(horario.id))) {
-        await eliminarHorario(horario.id);
-      }
-    }
-
-    for (const horario of programa.horarios || []) {
-      if (horario.id) {
-        await actualizarHorario(horario.id, buildHorarioPayload(idAlumnoPrograma, horario));
-      } else {
-        await crearHorario(buildHorarioPayload(idAlumnoPrograma, horario));
-      }
+    // El orden importa: el backend no admite dos horarios el mismo día en un programa, así que los
+    // cambios de día se aplican en un orden que nunca los deja chocar (ver utils/planHorarios.js).
+    const pasos = planificarHorarios(original?.horarios || [], programa.horarios || []);
+    for (const paso of pasos) {
+      if (paso.accion === 'eliminar') await eliminarHorario(paso.id);
+      else if (paso.accion === 'mover') await actualizarHorario(paso.id, { dia_semana: paso.dia_semana });
+      else if (paso.accion === 'actualizar') await actualizarHorario(paso.id, buildHorarioPayload(idAlumnoPrograma, paso.horario));
+      else if (paso.accion === 'crear') await crearHorario(buildHorarioPayload(idAlumnoPrograma, paso.horario));
     }
   }
 }
