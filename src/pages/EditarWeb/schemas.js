@@ -18,10 +18,10 @@ export const SECCIONES = [
       t('title', 'Título principal', { max: 160, req: true }),
       t('highlight', 'Parte del título que va resaltada (en rosado)', { max: 80, ayuda: 'Copia aquí exactamente una parte del título. Déjalo vacío para no resaltar nada.' }),
       area('description', 'Descripción', { max: 400, rows: 3 }),
-      t('btn1', 'Texto del botón 1 (va a Servicios)', { max: 40 }),
-      t('btn2', 'Texto del botón 2 (va a Contacto)', { max: 40 }),
+      t('btn1', 'Texto del botón 1 (va a Contacto)', { max: 40 }),
+      t('btn2', 'Texto del botón 2 (va a Sobre nosotros)', { max: 40 }),
       {
-        k: 'stats', tipo: 'lista', label: 'Cifras destacadas', max: 4, ayuda: 'Se muestran debajo de los botones (máximo 4).',
+        k: 'stats', tipo: 'lista', label: 'Cifras destacadas', max: 4, ayuda: 'El inicio nuevo ya no las muestra; se conservan por si se vuelven a usar.',
         titulo: (it) => [it.number, it.label].filter(Boolean).join(' · ') || 'Cifra',
         nuevo: () => ({ number: '', label: '' }),
         campos: [t('number', 'Número o dato', { max: 20, ayuda: 'Ej. 6+  ·  100%' }), t('label', 'Descripción', { max: 60 })],
