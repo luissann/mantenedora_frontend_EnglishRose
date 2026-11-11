@@ -1,4 +1,4 @@
-import { LayoutDashboard, GraduationCap, Layers, Clock, Users, Settings, LogOut, X, UserCog, MessageSquareQuote, PenLine, Inbox } from 'lucide-react';
+import { LayoutDashboard, GraduationCap, Layers, Clock, Users, Settings, LogOut, X, UserCog, MessageSquareQuote, PenLine, Inbox, Mail } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
 import { useResumenTestimonios } from '../../hooks/useTestimonios';
@@ -19,6 +19,7 @@ const navItems = [
   { to: '/horarios', label: 'Horarios', icon: Clock },
   { to: '/testimonios', label: 'Testimonios', icon: MessageSquareQuote, badge: 'testimonios' },
   { to: '/mensajes', label: 'Mensajes', icon: Inbox, badge: 'mensajes' },
+  { to: '/correos', label: 'Correos', icon: Mail },
   { to: '/editar-web', label: 'Editar web', icon: PenLine },
   { to: '/usuarios', label: 'Usuarios', icon: Users },
   { to: '/configuracion', label: 'Configuración', icon: Settings },

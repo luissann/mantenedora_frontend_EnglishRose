@@ -24,6 +24,8 @@ export default defineConfig({
       cwd: BACKEND_DIR,
       url: 'http://localhost:3000/api',
       reuseExistingServer: !process.env.CI,
+      // Correos: se arman pero NO se mandan (MAIL_TRANSPORT=json) y sin esperas largas entre uno y otro.
+      env: { MAIL_TRANSPORT: 'json', MAIL_SEND_INTERVAL_MS: '20' },
       timeout: 60_000,
       stdout: 'ignore',
       stderr: 'pipe',

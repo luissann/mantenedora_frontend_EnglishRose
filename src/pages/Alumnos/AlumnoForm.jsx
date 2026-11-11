@@ -437,6 +437,18 @@ export function AlumnoForm({
             falseLabel="No usar"
           />
         </div>
+        {esEdicion && (
+          <div className="mb-6">
+            <Toggle
+              label="Recibir correos masivos de la academia"
+              value={watch('acepta_correos') !== false}
+              onChange={(value) => setValue('acepta_correos', value, { shouldDirty: true })}
+              trueLabel="Recibe"
+              falseLabel="No recibe"
+            />
+            <p className="mt-2 text-xs text-text-secondary">Se desactiva solo si el estudiante pide no recibir más correos desde el enlace del mensaje.</p>
+          </div>
+        )}
         {esEdicion ? (
           <ProgramacionRealCard
             proximaProgramacion={proximaProgramacion}

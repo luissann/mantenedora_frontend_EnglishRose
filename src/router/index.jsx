@@ -30,6 +30,11 @@ const TestimoniosIndexPage = lazy(() => import('../pages/Testimonios'));
 // Mensajes (bandeja del formulario de Contacto de la landing)
 const MensajesIndexPage = lazy(() => import('../pages/Mensajes'));
 
+// Correos masivos
+const CorreosIndexPage = lazy(() => import('../pages/Correos'));
+const CorreoNuevoPage = lazy(() => import('../pages/Correos/CorreoEditor'));
+const CorreoPaginaPage = lazy(() => import('../pages/Correos/CorreoPagina'));
+
 // Pagos
 const PagosIndexPage = lazy(() => import('../pages/Pagos'));
 const PagoNuevoPage = lazy(() => import('../pages/Pagos/PagoNuevo'));
@@ -98,6 +103,11 @@ const router = createBrowserRouter([
 
       // Mensajes
       { path: 'mensajes', element: <MensajesIndexPage /> },
+
+      // Correos
+      { path: 'correos', element: <CorreosIndexPage /> },
+      { path: 'correos/nuevo', element: <CorreoNuevoPage /> },
+      { path: 'correos/:id', element: <CorreoPaginaPage /> },
 
       // Pagos — se deja accesible solo el flujo de registrar/editar pago desde
       // el perfil de un Alumno; el listado independiente queda bloqueado.
