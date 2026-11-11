@@ -44,7 +44,7 @@ export default function CorreoDetalle({ correo }) {
   const enCola = e.PENDIENTE + e.ENVIANDO;
 
   const duplicar = async () => {
-    const resp = await duplicarMut.mutateAsync({ asunto: correo.asunto, cuerpo_html: correo.cuerpo_html, destinatarios: correo.destinatarios });
+    const resp = await duplicarMut.mutateAsync({ asunto: correo.asunto, cuerpo_html: correo.cuerpo_html, destinatarios: correo.destinatarios, estilo: correo.estilo });
     navigate(`/correos/${resp.data.id}`);
   };
 
@@ -80,7 +80,7 @@ export default function CorreoDetalle({ correo }) {
               <EstadoCorreo estado={correo.estado} />
             </div>
             <p className="mt-1 text-sm text-text-secondary">
-              {DESTINATARIOS_LABEL[correo.destinatarios]} · iniciado {formatDateTime(correo.iniciado_en)}
+              {DESTINATARIOS_LABEL[correo.destinatarios]} · estilo {correo.estilo === 'SIMPLE' ? 'simple' : 'de la marca'} · iniciado {formatDateTime(correo.iniciado_en)}
               {correo.finalizado_en && ` · terminó ${formatDateTime(correo.finalizado_en)}`}
             </p>
           </div>
@@ -119,7 +119,7 @@ export default function CorreoDetalle({ correo }) {
       <Table columns={columnas} data={data?.data || []} isLoading={isLoading} emptyMessage="No hay estudiantes en esta categoría" />
       {data?.pagination && <Pagination pagination={data.pagination} onPageChange={setPage} onLimitChange={setLimit} />}
 
-      <VistaPreviaCorreo isOpen={vistaPrevia} onClose={() => setVistaPrevia(false)} asunto={correo.asunto} cuerpoHtml={correo.cuerpo_html} />
+      <VistaPreviaCorreo isOpen={vistaPrevia} onClose={() => setVistaPrevia(false)} asunto={correo.asunto} cuerpoHtml={correo.cuerpo_html} estilo={correo.estilo} />
 
       <ConfirmDialog
         isOpen={cancelar}

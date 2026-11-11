@@ -4,7 +4,7 @@ import { previsualizarCorreo } from '../../api/correos';
 import { Spinner } from '../ui/Spinner';
 
 /** Muestra el correo tal como lo recibe un estudiante (el HTML final lo arma el servidor, igual que al enviar). */
-export function VistaPreviaCorreo({ isOpen, onClose, asunto, cuerpoHtml }) {
+export function VistaPreviaCorreo({ isOpen, onClose, asunto, cuerpoHtml, estilo = 'MARCA' }) {
   const [vista, setVista] = useState(null);
   const [error, setError] = useState('');
   const [movil, setMovil] = useState(false);
@@ -14,11 +14,11 @@ export function VistaPreviaCorreo({ isOpen, onClose, asunto, cuerpoHtml }) {
     let cancelado = false;
     setVista(null);
     setError('');
-    previsualizarCorreo({ asunto, cuerpo_html: cuerpoHtml })
+    previsualizarCorreo({ asunto, cuerpo_html: cuerpoHtml, estilo })
       .then((r) => { if (!cancelado) setVista(r.data); })
       .catch((e) => { if (!cancelado) setError(e.response?.data?.message || 'No se pudo generar la vista previa'); });
     return () => { cancelado = true; };
-  }, [isOpen, asunto, cuerpoHtml]);
+  }, [isOpen, asunto, cuerpoHtml, estilo]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
