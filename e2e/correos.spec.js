@@ -151,3 +151,39 @@ test('un correo sin asunto ni mensaje no se puede enviar', async ({ page }) => {
   await page.getByTestId('correo-enviar').click();
   await expect(page.getByText('Escribe un asunto')).toBeVisible();
 });
+
+test('el estilo simple saca el logo y el marco, y se conserva al guardar', async ({ page }) => {
+  const asunto = `Estilo simple E2E ${Date.now()}`;
+  await page.goto('/correos/nuevo');
+  await page.getByTestId('correo-asunto').fill(asunto);
+  await page.getByTestId('editor-mensaje').click();
+  await page.keyboard.type('Hola {nombre}, te recordamos tu clase de mañana.');
+
+  // De la marca (por defecto): con logo
+  await page.getByTestId('correo-vista-previa').click();
+  const dialogo = page.getByRole('dialog', { name: 'Vista previa del correo' });
+  await expect(dialogo.frameLocator('iframe').locator('img[alt="English Rose Academy"]')).toHaveCount(1);
+  await dialogo.getByRole('button', { name: 'Cerrar vista previa' }).click();
+
+  // Simple: sin logo, con el texto y el enlace de baja
+  await page.getByTestId('estilo-simple').check();
+  await page.getByTestId('correo-vista-previa').click();
+  const marco = page.getByRole('dialog', { name: 'Vista previa del correo' }).frameLocator('iframe');
+  await expect(marco.locator('body')).toContainText('Hola María, te recordamos tu clase de mañana.');
+  await expect(marco.getByText('avísanos aquí')).toBeVisible();
+  await expect(marco.locator('img[alt="English Rose Academy"]')).toHaveCount(0);
+  await page.getByRole('dialog', { name: 'Vista previa del correo' }).getByRole('button', { name: 'Cerrar vista previa' }).click();
+
+  // Guardar, salir y volver: el estilo se recuerda
+  await page.getByTestId('correo-guardar').click();
+  await expect(page.getByText('Borrador guardado').first()).toBeVisible();
+  await page.goto('/correos');
+  await page.getByTestId('lista-correos').getByRole('listitem').filter({ hasText: asunto }).getByRole('button', { name: asunto }).first().click();
+  await expect(page.getByTestId('estilo-simple')).toBeChecked();
+
+  // Limpieza: se elimina el borrador
+  await page.goto('/correos');
+  await page.getByTestId('lista-correos').getByRole('listitem').filter({ hasText: asunto }).getByRole('button', { name: /Eliminar borrador/ }).click();
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByText(asunto)).toHaveCount(0);
+});

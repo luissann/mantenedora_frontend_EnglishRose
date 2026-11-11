@@ -23,6 +23,7 @@ export default function CorreoEditor({ correo }) {
   const [asunto, setAsunto] = useState(correo?.asunto ?? '');
   const [cuerpo, setCuerpo] = useState(correo?.cuerpo_html ?? '');
   const [destinatarios, setDestinatarios] = useState(correo?.destinatarios ?? 'ACTIVOS');
+  const [estilo, setEstilo] = useState(correo?.estilo ?? 'MARCA');
   const [ids, setIds] = useState([]);
   const [sucio, setSucio] = useState(false);
   const [vistaPrevia, setVistaPrevia] = useState(false);
@@ -47,7 +48,7 @@ export default function CorreoEditor({ correo }) {
     return () => window.removeEventListener('beforeunload', aviso);
   }, [sucio]);
 
-  const payload = { asunto, cuerpo_html: cuerpo, destinatarios };
+  const payload = { asunto, cuerpo_html: cuerpo, destinatarios, estilo };
 
   /** Guarda el borrador (lo crea la primera vez) y devuelve su id. */
   const guardar = async ({ silencioso = false } = {}) => {
@@ -128,6 +129,25 @@ export default function CorreoEditor({ correo }) {
 
         <div className="space-y-4">
           <Card watermark={false}>
+            <h3 className="mb-1 text-lg font-semibold text-text-primary">Estilo del correo</h3>
+            <p className="mb-3 text-xs text-text-secondary">El simple se ve como un correo personal y suele llegar más a la bandeja principal.</p>
+            <div role="radiogroup" aria-label="Estilo del correo" className="space-y-2">
+              {[
+                { value: 'MARCA', label: 'De la marca', ayuda: 'Con el logo arriba y un marco de colores. Para novedades.' },
+                { value: 'SIMPLE', label: 'Simple', ayuda: 'Solo texto, sin logo ni marco. Para avisos y recordatorios personales.' },
+              ].map((o) => (
+                <label key={o.value} className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition ${estilo === o.value ? 'border-rose bg-rose-light/60' : 'border-border hover:bg-rose-light/30'}`}>
+                  <input type="radio" name="estilo" value={o.value} checked={estilo === o.value} onChange={() => cambiar(setEstilo)(o.value)} className="mt-1 accent-[#C17A5E]" data-testid={`estilo-${o.value.toLowerCase()}`} />
+                  <span>
+                    <span className="block text-sm font-semibold text-text-primary">{o.label}</span>
+                    <span className="block text-xs text-text-secondary">{o.ayuda}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </Card>
+
+          <Card watermark={false}>
             <h3 className="mb-4 text-lg font-semibold text-text-primary">¿A quién se envía?</h3>
             <SelectorDestinatarios
               destinatarios={destinatarios}
@@ -159,7 +179,7 @@ export default function CorreoEditor({ correo }) {
         </div>
       </div>
 
-      <VistaPreviaCorreo isOpen={vistaPrevia} onClose={() => setVistaPrevia(false)} asunto={asunto} cuerpoHtml={cuerpo} />
+      <VistaPreviaCorreo isOpen={vistaPrevia} onClose={() => setVistaPrevia(false)} asunto={asunto} cuerpoHtml={cuerpo} estilo={estilo} />
 
       <ConfirmDialog
         isOpen={confirmar}
