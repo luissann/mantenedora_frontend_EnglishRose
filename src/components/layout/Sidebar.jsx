@@ -1,37 +1,84 @@
-import { LayoutDashboard, GraduationCap, Layers, Clock, Users, Settings, LogOut, X, UserCog, MessageSquareQuote, PenLine, Inbox, Mail } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import {
+  LayoutDashboard, GraduationCap, Layers, Clock, Users, Settings, LogOut, X, UserCog, MessageSquareQuote,
+  PenLine, Inbox, Mail, ChevronDown, BookOpen, MessagesSquare, SlidersHorizontal,
+} from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
 import { useResumenTestimonios } from '../../hooks/useTestimonios';
 import { useResumenMensajes } from '../../hooks/useMensajes';
 
-// Primera etapa: solo lo pedido (envío de WhatsApp automático + lo mínimo
-// para sostenerlo). Pagos, Boletas y Pagos a Profesores quedan desarrollados
-// pero ocultos y bloqueados (ver router/index.jsx) para habilitarlos en una
-// etapa siguiente. Programas se habilitó porque el nuevo flujo de Alumnos
-// depende de poder crear/editar Programas para asignarlos. El módulo
-// standalone de WhatsApp se eliminó: la programación de mensajes ahora se
-// administra directamente desde el perfil de cada Alumno.
-const navItems = [
+// Menú agrupado: los grupos se abren y se cierran con un clic (sirve igual en celular y en computador).
+// El grupo donde estás parado se abre solo. Cuando un grupo está cerrado, muestra la suma de los avisos
+// de lo que tiene adentro (mensajes sin leer, testimonios por revisar) para que no se pierdan.
+//
+// Primera etapa: Pagos, Boletas y Pagos a Profesores siguen desarrollados pero ocultos y bloqueados
+// (ver router/index.jsx). El módulo standalone de WhatsApp se eliminó: la programación de mensajes
+// se administra desde el perfil de cada Alumno.
+const MENU = [
   { to: '/dashboard', label: 'Panel Principal', icon: LayoutDashboard },
-  { to: '/alumnos', label: 'Estudiantes', icon: GraduationCap },
-  { to: '/programas', label: 'Programas', icon: Layers },
-  { to: '/profesores', label: 'Profesores', icon: UserCog },
-  { to: '/horarios', label: 'Horarios', icon: Clock },
-  { to: '/testimonios', label: 'Testimonios', icon: MessageSquareQuote, badge: 'testimonios' },
-  { to: '/mensajes', label: 'Mensajes', icon: Inbox, badge: 'mensajes' },
-  { to: '/correos', label: 'Correos', icon: Mail },
-  { to: '/editar-web', label: 'Editar web', icon: PenLine },
-  { to: '/usuarios', label: 'Usuarios', icon: Users },
-  { to: '/configuracion', label: 'Configuración', icon: Settings },
+  {
+    id: 'clases', label: 'Clases', icon: BookOpen,
+    children: [
+      { to: '/alumnos', label: 'Estudiantes', icon: GraduationCap },
+      { to: '/programas', label: 'Programas', icon: Layers },
+      { to: '/profesores', label: 'Profesores', icon: UserCog },
+      { to: '/horarios', label: 'Horarios', icon: Clock },
+    ],
+  },
+  {
+    id: 'comunicacion', label: 'Comunicación', icon: MessagesSquare,
+    children: [
+      { to: '/mensajes', label: 'Mensajes', icon: Inbox, badge: 'mensajes' },
+      { to: '/correos', label: 'Correos', icon: Mail },
+      { to: '/testimonios', label: 'Testimonios', icon: MessageSquareQuote, badge: 'testimonios' },
+    ],
+  },
+  { to: '/editar-web', label: 'Web', icon: PenLine },
+  {
+    id: 'configuracion', label: 'Configuración', icon: Settings,
+    children: [
+      { to: '/usuarios', label: 'Usuarios', icon: Users },
+      { to: '/configuracion', label: 'Mi configuración', icon: SlidersHorizontal },
+    ],
+  },
 ];
 
+const enRuta = (pathname, to) => pathname === to || pathname.startsWith(`${to}/`);
+const grupoActivo = (pathname, grupo) => grupo.children.some((h) => enRuta(pathname, h.to));
+
+function Insignia({ cantidad, etiqueta, className = '' }) {
+  if (!cantidad) return null;
+  return (
+    <span className={`inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-rose px-2 py-0.5 text-xs font-semibold text-white ${className}`} aria-label={etiqueta}>
+      {cantidad}
+    </span>
+  );
+}
+
+const claseEnlace = (isActive, hijo = false) =>
+  `flex items-center gap-3 rounded-3xl text-sm font-medium transition ${hijo ? 'px-4 py-2.5' : 'px-4 py-3'} ${
+    isActive ? 'bg-rose-light text-rose' : 'text-text-secondary hover:bg-rose-light/70'
+  }`;
+
 function SidebarContent({ logout, onNavigate }) {
-  // Testimonios por revisar: distintivo en el menú para que no pasen desapercibidos.
+  const { pathname } = useLocation();
+  // Avisos: testimonios por revisar y mensajes de contacto sin leer.
   const { data: resumenTestimonios } = useResumenTestimonios();
-  const pendientes = resumenTestimonios?.data?.pendientes || 0;
-  // Mensajes de contacto sin leer.
   const { data: resumenMensajes } = useResumenMensajes();
-  const nuevosMensajes = resumenMensajes?.data?.nuevos || 0;
+  const avisos = {
+    testimonios: resumenTestimonios?.data?.pendientes || 0,
+    mensajes: resumenMensajes?.data?.nuevos || 0,
+  };
+  const etiquetaAviso = { testimonios: 'testimonios por revisar', mensajes: 'mensajes sin leer' };
+
+  // Grupos abiertos: el de la página actual arranca abierto, y se abre solo si navegas hacia uno.
+  const [abiertos, setAbiertos] = useState(() => MENU.filter((g) => g.children && grupoActivo(pathname, g)).map((g) => g.id));
+  useEffect(() => {
+    const activo = MENU.find((g) => g.children && grupoActivo(pathname, g));
+    if (activo) setAbiertos((prev) => (prev.includes(activo.id) ? prev : [...prev, activo.id]));
+  }, [pathname]);
+  const alternar = (id) => setAbiertos((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   return (
     <>
@@ -43,35 +90,57 @@ function SidebarContent({ logout, onNavigate }) {
         </div>
       </div>
 
-      <nav className="space-y-1">
-        {navItems.map(({ to, label, icon: Icon, badge }) => (
-          <NavLink
-            key={to}
-            to={to}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-3xl px-4 py-3 text-sm font-medium transition ${
-                isActive ? 'bg-rose-light text-rose' : 'text-text-secondary hover:bg-rose-light/70'
-              }`
-            }
-          >
-            <Icon className="h-5 w-5" />
-            <span>{label}</span>
-            {badge === 'testimonios' && pendientes > 0 && (
-              <span className="ml-auto inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-rose px-2 py-0.5 text-xs font-semibold text-white" aria-label={`${pendientes} testimonios por revisar`}>
-                {pendientes}
-              </span>
-            )}
-            {badge === 'mensajes' && nuevosMensajes > 0 && (
-              <span className="ml-auto inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-rose px-2 py-0.5 text-xs font-semibold text-white" aria-label={`${nuevosMensajes} mensajes sin leer`}>
-                {nuevosMensajes}
-              </span>
-            )}
-          </NavLink>
-        ))}
+      <nav className="space-y-1" aria-label="Menú principal">
+        {MENU.map((item) => {
+          const Icono = item.icon;
+          if (!item.children) {
+            return (
+              <NavLink key={item.to} to={item.to} onClick={onNavigate} className={({ isActive }) => claseEnlace(isActive)}>
+                <Icono className="h-5 w-5" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          }
+
+          const abierto = abiertos.includes(item.id);
+          const activo = grupoActivo(pathname, item);
+          const total = item.children.reduce((suma, h) => suma + (h.badge ? avisos[h.badge] : 0), 0);
+          return (
+            <div key={item.id}>
+              <button
+                type="button"
+                onClick={() => alternar(item.id)}
+                aria-expanded={abierto}
+                aria-controls={`menu-${item.id}`}
+                className={`flex w-full items-center gap-3 rounded-3xl px-4 py-3 text-left text-sm font-medium transition ${
+                  activo && !abierto ? 'bg-rose-light text-rose' : 'text-text-secondary hover:bg-rose-light/70'
+                }`}
+              >
+                <Icono className="h-5 w-5" />
+                <span>{item.label}</span>
+                <span className="ml-auto flex items-center gap-2">
+                  {!abierto && <Insignia cantidad={total} etiqueta={`${total} avisos pendientes en ${item.label}`} />}
+                  <ChevronDown className={`h-4 w-4 transition-transform ${abierto ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </span>
+              </button>
+
+              {abierto && (
+                <div id={`menu-${item.id}`} className="mb-1 ml-5 mt-1 space-y-1 border-l border-border pl-2">
+                  {item.children.map(({ to, label, icon: IconoHijo, badge }) => (
+                    <NavLink key={to} to={to} onClick={onNavigate} className={({ isActive }) => claseEnlace(isActive, true)}>
+                      <IconoHijo className="h-4 w-4" />
+                      <span>{label}</span>
+                      {badge && <Insignia className="ml-auto" cantidad={avisos[badge]} etiqueta={`${avisos[badge]} ${etiquetaAviso[badge]}`} />}
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
 
-      <div className="mt-auto px-2">
+      <div className="mt-auto px-2 pt-6">
         <button
           type="button"
           onClick={logout}
@@ -91,7 +160,7 @@ export function Sidebar({ isOpen = false, onClose }) {
   return (
     <>
       {/* Sidebar fija en desktop */}
-      <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-[220px] flex-col border-r border-border bg-white px-4 py-6 lg:flex">
+      <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-[220px] shrink-0 flex-col overflow-y-auto border-r border-border bg-white px-4 py-6 lg:flex">
         <SidebarContent logout={logout} />
       </aside>
 
