@@ -86,8 +86,8 @@ export function useEliminarCorreo() {
   const invalidar = useInvalidarCorreos();
   return useMutation({
     mutationFn: eliminarCorreo,
-    onSuccess: () => { invalidar(); toast.success('Borrador eliminado'); },
-    onError: (e) => toast.error(mensajeError(e, 'No se pudo eliminar el borrador')),
+    onSuccess: () => { invalidar(); toast.success('Correo eliminado'); },
+    onError: (e) => toast.error(mensajeError(e, 'No se pudo eliminar el correo')),
   });
 }
 

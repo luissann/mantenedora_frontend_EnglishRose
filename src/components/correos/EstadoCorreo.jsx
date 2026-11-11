@@ -26,3 +26,10 @@ export const DESTINATARIOS_LABEL = {
   TODOS: 'Todos los estudiantes',
   SELECCION: 'Estudiantes elegidos',
 };
+
+/** Aviso de la confirmación: un borrador no deja huella; un correo enviado se lleva su registro de envíos. */
+export function mensajeEliminar(correo) {
+  if (!correo) return '';
+  if (correo.estado === 'BORRADOR') return 'El borrador se eliminará definitivamente.';
+  return 'Se eliminará el correo y el registro de a quién se le envió. Lo que ya llegó a las bandejas de los estudiantes no se puede recuperar. Esto no se puede deshacer.';
+}

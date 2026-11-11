@@ -8,7 +8,7 @@ import { FilterTabs } from '../../components/ui/FilterTabs';
 import { Pagination } from '../../components/ui/Pagination';
 import { Spinner } from '../../components/ui/Spinner';
 import { Button } from '../../components/ui/Button';
-import { EstadoCorreo, DESTINATARIOS_LABEL } from '../../components/correos/EstadoCorreo';
+import { EstadoCorreo, DESTINATARIOS_LABEL, mensajeEliminar } from '../../components/correos/EstadoCorreo';
 import { formatDateTime } from '../../utils/formatters';
 import { useCorreos, useEstadoCorreos, useEliminarCorreo } from '../../hooks/useCorreos';
 
@@ -41,11 +41,11 @@ export default function CorreosPage() {
   const [estado, setEstado] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
-  const [eliminarId, setEliminarId] = useState(null);
+  const [eliminar, setEliminar] = useState(null); // el correo que se va a eliminar (pide confirmación)
 
   const { data, isLoading } = useCorreos({ estado: estado || undefined, page, limit });
   const { data: estadoResp } = useEstadoCorreos();
-  const eliminar = useEliminarCorreo();
+  const eliminarCorreo = useEliminarCorreo();
 
   const correos = data?.data || [];
   const pagination = data?.pagination || {};
@@ -101,8 +101,9 @@ export default function CorreosPage() {
                     </span>
                   </span>
                 </button>
-                {c.estado === 'BORRADOR' && (
-                  <Button size="sm" variant="ghost" aria-label={`Eliminar borrador ${c.asunto || ''}`} leftIcon={<Trash2 className="h-4 w-4 text-red-600" />} onClick={() => setEliminarId(c.id)}>
+                {/* Se puede eliminar todo menos lo que se está enviando (primero hay que cancelar ese envío). */}
+                {c.estado !== 'ENVIANDO' && (
+                  <Button size="sm" variant="ghost" aria-label={`Eliminar correo ${c.asunto || ''}`} leftIcon={<Trash2 className="h-4 w-4 text-red-600" />} onClick={() => setEliminar(c)}>
                     <span className="hidden text-red-600 sm:inline">Eliminar</span>
                   </Button>
                 )}
@@ -114,12 +115,12 @@ export default function CorreosPage() {
       )}
 
       <ConfirmDialog
-        isOpen={!!eliminarId}
-        title="Eliminar borrador"
-        message="El borrador se eliminará definitivamente. Los correos ya enviados no se pueden eliminar: quedan en el historial."
-        onConfirm={() => { eliminar.mutate(eliminarId); setEliminarId(null); }}
-        onCancel={() => setEliminarId(null)}
-        loading={eliminar.isPending}
+        isOpen={!!eliminar}
+        title={eliminar?.estado === 'BORRADOR' ? 'Eliminar borrador' : 'Eliminar correo'}
+        message={mensajeEliminar(eliminar)}
+        onConfirm={() => { eliminarCorreo.mutate(eliminar.id); setEliminar(null); }}
+        onCancel={() => setEliminar(null)}
+        loading={eliminarCorreo.isPending}
       />
     </div>
   );

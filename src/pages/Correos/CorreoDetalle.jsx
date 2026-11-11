@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Ban, Copy, Eye, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Ban, Copy, Eye, RotateCcw, Trash2 } from 'lucide-react';
 import { PageHeader } from '../../components/shared/PageHeader';
 import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import { Card } from '../../components/ui/Card';
@@ -8,11 +8,11 @@ import { Button } from '../../components/ui/Button';
 import { FilterTabs } from '../../components/ui/FilterTabs';
 import { Pagination } from '../../components/ui/Pagination';
 import { Table } from '../../components/ui/Table';
-import { EstadoCorreo, EstadoEnvio, DESTINATARIOS_LABEL } from '../../components/correos/EstadoCorreo';
+import { EstadoCorreo, EstadoEnvio, DESTINATARIOS_LABEL, mensajeEliminar } from '../../components/correos/EstadoCorreo';
 import { VistaPreviaCorreo } from '../../components/correos/VistaPreviaCorreo';
 import { formatDateTime } from '../../utils/formatters';
 import {
-  useEnviosCorreo, useCancelarCorreo, useReintentarCorreo, useCrearCorreo,
+  useEnviosCorreo, useCancelarCorreo, useReintentarCorreo, useCrearCorreo, useEliminarCorreo,
 } from '../../hooks/useCorreos';
 
 const Cifra = ({ valor, etiqueta, color = 'text-text-primary', testid }) => (
@@ -30,6 +30,7 @@ export default function CorreoDetalle({ correo }) {
   const [limit, setLimit] = useState(20);
   const [cancelar, setCancelar] = useState(false);
   const [vistaPrevia, setVistaPrevia] = useState(false);
+  const [eliminar, setEliminar] = useState(false);
 
   const enviando = correo.estado === 'ENVIANDO';
   const e = correo.envios || { total: 0, PENDIENTE: 0, ENVIANDO: 0, ENVIADO: 0, FALLIDO: 0, OMITIDO: 0 };
@@ -37,6 +38,7 @@ export default function CorreoDetalle({ correo }) {
   const cancelarMut = useCancelarCorreo();
   const reintentarMut = useReintentarCorreo();
   const duplicarMut = useCrearCorreo();
+  const eliminarMut = useEliminarCorreo();
 
   const aEnviar = e.total - e.OMITIDO;                  // los que de verdad debían recibirlo
   const hechos = e.ENVIADO + e.FALLIDO;
@@ -90,8 +92,10 @@ export default function CorreoDetalle({ correo }) {
             {e.FALLIDO > 0 && correo.estado !== 'CANCELADO' && (
               <Button size="sm" variant="secondary" leftIcon={<RotateCcw className="h-4 w-4" />} onClick={() => reintentarMut.mutate(correo.id)} loading={reintentarMut.isPending} data-testid="detalle-reintentar">Reintentar fallidos</Button>
             )}
-            {enviando && (
+            {enviando ? (
               <Button size="sm" variant="danger" leftIcon={<Ban className="h-4 w-4" />} onClick={() => setCancelar(true)} data-testid="detalle-cancelar">Cancelar lo que falta</Button>
+            ) : (
+              <Button size="sm" variant="ghost" leftIcon={<Trash2 className="h-4 w-4 text-red-600" />} onClick={() => setEliminar(true)} data-testid="detalle-eliminar"><span className="text-red-600">Eliminar</span></Button>
             )}
           </div>
         </div>
@@ -120,6 +124,15 @@ export default function CorreoDetalle({ correo }) {
       {data?.pagination && <Pagination pagination={data.pagination} onPageChange={setPage} onLimitChange={setLimit} />}
 
       <VistaPreviaCorreo isOpen={vistaPrevia} onClose={() => setVistaPrevia(false)} asunto={correo.asunto} cuerpoHtml={correo.cuerpo_html} estilo={correo.estilo} />
+
+      <ConfirmDialog
+        isOpen={eliminar}
+        title="Eliminar correo"
+        message={mensajeEliminar(correo)}
+        onConfirm={() => { setEliminar(false); eliminarMut.mutate(correo.id, { onSuccess: () => navigate('/correos', { replace: true }) }); }}
+        onCancel={() => setEliminar(false)}
+        loading={eliminarMut.isPending}
+      />
 
       <ConfirmDialog
         isOpen={cancelar}

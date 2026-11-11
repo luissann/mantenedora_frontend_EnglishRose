@@ -93,6 +93,31 @@ test('se redacta un correo, se previsualiza, se prueba y se envía a estudiantes
   await page.goto('/correos');
   const fila = page.getByTestId('lista-correos').getByRole('listitem').filter({ hasText: `Clase abierta ${sufijo}` });
   await expect(fila).toContainText('Enviado');
+
+  // Un correo enviado también se puede eliminar (avisa que es definitivo)
+  await fila.getByRole('button', { name: /Eliminar correo/ }).click();
+  await expect(page.getByText('Lo que ya llegó a las bandejas de los estudiantes no se puede recuperar', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByText('Correo eliminado').first()).toBeVisible();
+  await expect(page.getByTestId('lista-correos').getByText(`Clase abierta ${sufijo}`)).toHaveCount(0);
+});
+
+test('un correo enviado se elimina desde su detalle y vuelve a la lista', async ({ page, request }) => {
+  const sufijo = Date.now();
+  const alumno = await crearAlumnoCompleto(request, { nombre: `Correo Detalle ${sufijo}` });
+  alumnosCreados.push(alumno.id);
+  const creado = await request.post(`${API_URL}/correos`, { data: { asunto: `Detalle E2E ${sufijo}`, cuerpo_html: '<p>Hola {nombre}</p>', destinatarios: 'SELECCION' } });
+  const id = (await creado.json()).data.id;
+  const enviado = await request.post(`${API_URL}/correos/${id}/enviar`, { data: { destinatarios: 'SELECCION', ids: [alumno.id] } });
+  expect(enviado.status()).toBe(200);
+
+  await page.goto(`/correos/${id}`);
+  await expect(page.getByTestId('cifra-enviados')).toHaveText('1', { timeout: 20_000 });
+  await page.getByTestId('detalle-eliminar').click();
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page).toHaveURL(/\/correos$/);
+  await expect(page.getByTestId('lista-correos').getByText(`Detalle E2E ${sufijo}`)).toHaveCount(0);
+  expect((await request.get(`${API_URL}/correos/${id}`)).status()).toBe(404);
 });
 
 test('quien se da de baja desde el enlace del correo ya no recibe y queda omitido', async ({ page, request }) => {
@@ -141,7 +166,7 @@ test('un borrador se guarda, se retoma y se elimina', async ({ page }) => {
   await expect(page.getByTestId('editor-mensaje')).toContainText('Texto del borrador');
 
   await page.goto('/correos');
-  await page.getByTestId('lista-correos').getByRole('listitem').filter({ hasText: asunto }).getByRole('button', { name: /Eliminar borrador/ }).click();
+  await page.getByTestId('lista-correos').getByRole('listitem').filter({ hasText: asunto }).getByRole('button', { name: /Eliminar correo/ }).click();
   await page.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.getByText(asunto)).toHaveCount(0);
 });
@@ -183,7 +208,7 @@ test('el estilo simple saca el logo y el marco, y se conserva al guardar', async
 
   // Limpieza: se elimina el borrador
   await page.goto('/correos');
-  await page.getByTestId('lista-correos').getByRole('listitem').filter({ hasText: asunto }).getByRole('button', { name: /Eliminar borrador/ }).click();
+  await page.getByTestId('lista-correos').getByRole('listitem').filter({ hasText: asunto }).getByRole('button', { name: /Eliminar correo/ }).click();
   await page.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.getByText(asunto)).toHaveCount(0);
 });
