@@ -9,13 +9,14 @@ import { Pagination } from '../../components/ui/Pagination';
 import { Spinner } from '../../components/ui/Spinner';
 import { Button } from '../../components/ui/Button';
 import { EstadoCorreo } from '../../components/correos/EstadoCorreo';
-import { CANAL_LABEL, DESTINATARIOS_LABEL, canalesDe, mensajeEliminarCampana } from '../../components/campanas/comunes';
+import { CANAL_LABEL, DESTINATARIOS_LABEL, REPETICION_LABEL, canalesDe, fechaHoraChile, mensajeEliminarCampana, seRepite } from '../../components/campanas/comunes';
 import { formatDateTime } from '../../utils/formatters';
 import { useCampanas, useEstadoCampanas, useEliminarCampana } from '../../hooks/useCampanas';
 
 const TABS = [
   { value: '', label: 'Todas' },
   { value: 'BORRADOR', label: 'Borradores' },
+  { value: 'PROGRAMADA', label: 'Programadas' },
   { value: 'ENVIANDO', label: 'Enviando' },
   { value: 'COMPLETADO', label: 'Enviadas' },
   { value: 'CANCELADO', label: 'Canceladas' },
@@ -27,6 +28,14 @@ function resumenCanal(e) {
   if (e.PENDIENTE + e.ENVIANDO) partes.push(`${e.PENDIENTE + e.ENVIANDO} en cola`);
   if (e.FALLIDO) partes.push(`${e.FALLIDO} fallido(s)`);
   return partes.join(', ');
+}
+
+function cuando(c) {
+  const repite = seRepite(c) ? `Se repite ${REPETICION_LABEL[c.repeticion]}` : '';
+  if (c.estado === 'PROGRAMADA') return `${repite ? `${repite} · próximo` : 'Sale'} ${fechaHoraChile(c.proximo_envio)}`;
+  if (repite && c.estado === 'COMPLETADO') return `${repite} · ya terminó`;
+  if (c.iniciado_en) return `${c.id_origen ? 'Envío automático ' : 'Enviada '}${formatDateTime(c.iniciado_en)}`;
+  return c.nota || `Editada ${formatDateTime(c.updated_at)}`;
 }
 
 export default function CampanasPage() {
@@ -88,7 +97,7 @@ export default function CampanasPage() {
                       }).join(' · ')}
                     </span>
                     <span className="mt-0.5 block text-xs text-text-secondary">
-                      {DESTINATARIOS_LABEL[c.destinatarios]} · {c.iniciado_en ? `Enviada ${formatDateTime(c.iniciado_en)}` : `Editada ${formatDateTime(c.updated_at)}`}
+                      {DESTINATARIOS_LABEL[c.destinatarios]} · {cuando(c)}
                     </span>
                   </span>
                 </button>

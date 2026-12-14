@@ -10,9 +10,11 @@ import { Input } from '../../components/ui/Input';
 import { EditorCorreo } from '../../components/correos/EditorCorreo';
 import { SelectorEstudiantesCampana } from '../../components/campanas/SelectorEstudiantesCampana';
 import { VistaPreviaCampana } from '../../components/campanas/VistaPreviaCampana';
+import { CuandoEnviar } from '../../components/campanas/CuandoEnviar';
+import { hoyEnChile } from '../../components/campanas/comunes';
 import { previsualizarCampana, subirImagenCampana } from '../../api/campanas';
 import {
-  useEstadoCampanas, useContarCampana, useCrearCampana, useActualizarCampana, useEnviarPruebaCampana, useEnviarCampana,
+  useEstadoCampanas, useContarCampana, useCrearCampana, useActualizarCampana, useEnviarPruebaCampana, useEnviarCampana, useProgramarCampana,
 } from '../../hooks/useCampanas';
 import useAuthStore from '../../store/authStore';
 
@@ -33,7 +35,16 @@ export default function CampanaEditor({ campana }) {
   const [ajustado, setAjustado] = useState(!!campana?.texto_whatsapp);
   const [textoWa, setTextoWa] = useState(campana?.texto_whatsapp ?? '');
   const [destinatarios, setDestinatarios] = useState(campana?.destinatarios ?? 'ACTIVOS');
-  const [ids, setIds] = useState([]);
+  const [ids, setIds] = useState(campana?.seleccion ?? []);
+  const plan = campana?.programacion;
+  const [cuando, setCuando] = useState({
+    modo: plan ? (plan.repeticion === 'NO' ? 'FECHA' : 'REPETIR') : 'AHORA',
+    fecha: plan?.fecha ?? '',
+    hora: plan?.hora ?? '10:00',
+    repeticion: plan && plan.repeticion !== 'NO' ? plan.repeticion : 'SEMANAL',
+    hasta: plan?.hasta ?? '',
+  });
+  const programado = cuando.modo !== 'AHORA';
   const [sucio, setSucio] = useState(false);
   const [vistaPrevia, setVistaPrevia] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
@@ -48,6 +59,7 @@ export default function CampanaEditor({ campana }) {
   const actualizar = useActualizarCampana();
   const prueba = useEnviarPruebaCampana();
   const enviar = useEnviarCampana();
+  const programar = useProgramarCampana();
   const conteo = useContarCampana(destinatarios, ids, destinatarios !== 'SELECCION' || ids.length > 0).data?.data;
 
   const marcar = () => setSucio(true);
@@ -67,6 +79,7 @@ export default function CampanaEditor({ campana }) {
     canal_correo: canales.correo,
     texto_whatsapp: ajustado ? textoWa : null,
     destinatarios,
+    ids: destinatarios === 'SELECCION' ? ids : [],
   };
 
   /** Guarda el borrador (lo crea la primera vez) y devuelve su id. */
@@ -136,12 +149,20 @@ export default function CampanaEditor({ campana }) {
     if (falta) { toast.error(falta); return; }
     if (destinatarios === 'SELECCION' && ids.length === 0) { toast.error('Marca al menos un estudiante'); return; }
     if (cuantosWa + cuantosMail === 0) { toast.error('Nadie de esta selección puede recibirla por los canales marcados'); return; }
+    if (programado && (!cuando.fecha || !cuando.hora)) { toast.error('Elige la fecha y la hora del envío'); return; }
+    if (programado && cuando.fecha < hoyEnChile()) { toast.error('Esa fecha ya pasó'); return; }
     setConfirmar(true);
   };
 
   const alConfirmarEnvio = () => intentar(async () => {
     const idGuardado = await guardar({ silencioso: true });
-    await enviar.mutateAsync({ id: idGuardado, destinatarios, ...(destinatarios === 'SELECCION' ? { ids } : {}) });
+    const aQuien = { id: idGuardado, destinatarios, ...(destinatarios === 'SELECCION' ? { ids } : {}) };
+    if (programado) {
+      const repite = cuando.modo === 'REPETIR';
+      await programar.mutateAsync({ ...aQuien, fecha: cuando.fecha, hora: cuando.hora, repeticion: repite ? cuando.repeticion : 'NO', hasta: repite ? cuando.hasta || null : null });
+    } else {
+      await enviar.mutateAsync(aQuien);
+    }
     setSucio(false);
     navigate(`/campanas/${idGuardado}`, { replace: true });
   });
@@ -162,6 +183,10 @@ export default function CampanaEditor({ campana }) {
         </button>
         <PageHeader title={id ? 'Editar campaña' : 'Nueva campaña'} />
       </div>
+
+      {campana?.nota && (
+        <div className="rounded-2xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-900" role="alert">{campana.nota}</div>
+      )}
 
       {(sinWhatsapp || sinCorreo) && (
         <div className="flex items-start gap-3 rounded-2xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-900" role="alert">
@@ -251,6 +276,11 @@ export default function CampanaEditor({ campana }) {
           </Card>
 
           <Card watermark={false}>
+            <h3 className="mb-4 text-lg font-semibold text-text-primary">¿Cuándo se envía?</h3>
+            <CuandoEnviar valor={cuando} onChange={(v) => { setCuando(v); marcar(); }} />
+          </Card>
+
+          <Card watermark={false}>
             <h3 className="mb-1 text-lg font-semibold text-text-primary">Probar antes de enviar</h3>
             <p className="mb-3 text-xs text-text-secondary">Te manda una copia para ver cómo llega.</p>
             <div className="space-y-3">
@@ -264,7 +294,7 @@ export default function CampanaEditor({ campana }) {
             <div className="space-y-3">
               <Button variant="secondary" className="w-full" leftIcon={<Eye className="h-4 w-4" />} onClick={() => setVistaPrevia(true)} disabled={!canales.whatsapp && !canales.correo} data-testid="campana-vista-previa">Vista previa</Button>
               <Button variant="secondary" className="w-full" leftIcon={<Save className="h-4 w-4" />} onClick={() => intentar(() => guardar())} loading={crear.isPending || actualizar.isPending} data-testid="campana-guardar">Guardar borrador</Button>
-              <Button className="w-full" leftIcon={<Send className="h-4 w-4" />} onClick={abrirConfirmacion} disabled={sinWhatsapp || sinCorreo} data-testid="campana-enviar">Enviar campaña</Button>
+              <Button className="w-full" leftIcon={<Send className="h-4 w-4" />} onClick={abrirConfirmacion} disabled={(!programado && sinWhatsapp) || sinCorreo} data-testid="campana-enviar">{programado ? 'Programar envío' : 'Enviar campaña'}</Button>
               {sucio && <p className="text-center text-xs text-text-secondary">Hay cambios sin guardar.</p>}
             </div>
           </Card>
@@ -275,11 +305,13 @@ export default function CampanaEditor({ campana }) {
 
       <ConfirmDialog
         isOpen={confirmar}
-        title="¿Enviar esta campaña?"
-        message={`“${titulo.trim()}” se enviará: ${detalleEnvio}. Los mensajes salen de a uno y espaciados, con un máximo por día. Puedes cancelar lo que falte, pero lo ya enviado no se puede deshacer.`}
+        title={programado ? '¿Programar esta campaña?' : '¿Enviar esta campaña?'}
+        message={programado
+          ? `“${titulo.trim()}” saldrá sola ${cuando.modo === 'REPETIR' ? 'cada vez que toque' : 'en la fecha elegida'}. Hoy serían ${detalleEnvio}. Puedes detenerla antes de que salga.`
+          : `“${titulo.trim()}” se enviará: ${detalleEnvio}. Los mensajes salen de a uno y espaciados, con un máximo por día. Puedes cancelar lo que falte, pero lo ya enviado no se puede deshacer.`}
         onConfirm={() => { setConfirmar(false); alConfirmarEnvio(); }}
         onCancel={() => setConfirmar(false)}
-        loading={enviar.isPending}
+        loading={enviar.isPending || programar.isPending}
       />
     </div>
   );

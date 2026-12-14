@@ -98,3 +98,48 @@ test('sin ningún canal marcado no se puede enviar', async ({ page }) => {
   await page.getByTestId('campana-enviar').click();
   await expect(page.getByText('Marca al menos un canal: WhatsApp o correo')).toBeVisible();
 });
+
+test('se puede programar que se repita, detenerla para editar y sale sola cuando llega la hora', async ({ page, request }) => {
+  test.setTimeout(240_000);
+  const sufijo = Date.now();
+  const alumno = await crearAlumnoCompleto(request, { nombre: `Campaña Agenda ${sufijo}` });
+  alumnos.push(alumno.id);
+
+  await page.goto('/campanas/nueva');
+  await page.getByTestId('campana-titulo').fill(`Recordatorio ${sufijo}`);
+  await page.getByTestId('editor-mensaje').click();
+  await page.keyboard.type('Nos vemos en clases.');
+  await page.getByText('Elegir a mano').click();
+  await page.getByLabel('Buscar estudiante').fill(String(sufijo));
+  await page.getByRole('button', { name: 'Marcar los que se ven' }).click();
+
+  await page.getByTestId('modo-repetir').check();
+  await page.getByTestId('cuando-fecha').fill('2099-05-04');
+  await page.getByTestId('cuando-repeticion').selectOption('SEMANAL');
+  await expect(page.getByTestId('cuando-resumen')).toContainText('cada semana');
+  await page.getByTestId('campana-enviar').click();
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+
+  await expect(page.getByTestId('proximo-envio')).toContainText('10:00');
+  const id = Number(page.url().split('/').pop());
+  campanas.push(id);
+
+  await page.getByTestId('detener-programacion').click();
+  await expect(page.getByTestId('cuando-fecha')).toHaveValue('2099-05-04');
+  await expect(page.getByTestId('modo-repetir')).toBeChecked();
+
+  // Programada para el minuto siguiente: la saca el cron, sin que nadie apriete nada.
+  const enUnMinuto = new Date(Date.now() + 70_000);
+  const partes = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(enUnMinuto).map((p) => [p.type, p.value]));
+  const programada = await request.post(`${API_URL}/campanas/${id}/programar`, {
+    data: { destinatarios: 'SELECCION', ids: [alumno.id], fecha: `${partes.year}-${partes.month}-${partes.day}`, hora: `${partes.hour}:${partes.minute}`, repeticion: 'SEMANAL' },
+  });
+  expect(programada.ok()).toBeTruthy();
+
+  await page.reload();
+  await expect(page.getByText(/WhatsApp: 1 enviado\(s\) · Correo: 1 enviado\(s\)/)).toBeVisible({ timeout: 180_000 });
+  await expect(page.getByTestId('proximo-envio')).toBeVisible();
+  const detalle = (await (await request.get(`${API_URL}/campanas/${id}`)).json()).data;
+  campanas.push(...detalle.envios_anteriores.map((e) => e.id));
+});

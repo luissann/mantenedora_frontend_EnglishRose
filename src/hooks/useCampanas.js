@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import {
   getCampanas, getEstadoCampanas, getEstudiantesCampana, getCampana, crearCampana, actualizarCampana, eliminarCampana,
   contarDestinatariosCampana, enviarPruebaCampana, enviarCampana, cancelarCampana, reintentarCampana, getEnviosCampana,
+  programarCampana, desprogramarCampana,
 } from '../api/campanas';
 
 const mensajeError = (error, porDefecto) => error.response?.data?.errors?.[0]?.mensaje || error.response?.data?.message || porDefecto;
@@ -11,7 +12,11 @@ export function useCampanas(filters = {}) {
   return useQuery({
     queryKey: ['campanas', filters],
     queryFn: () => getCampanas(filters),
-    refetchInterval: (query) => ((query.state.data?.data || []).some((c) => c.estado === 'ENVIANDO') ? 5000 : false),
+    refetchInterval: (query) => {
+      const filas = query.state.data?.data || [];
+      if (filas.some((c) => c.estado === 'ENVIANDO')) return 5000;
+      return filas.some((c) => c.estado === 'PROGRAMADA') ? 30_000 : false;
+    },
   });
 }
 
@@ -28,7 +33,11 @@ export function useCampana(id) {
     queryKey: ['campana', id],
     queryFn: () => getCampana(id),
     enabled: !!id,
-    refetchInterval: (query) => (query.state.data?.data?.estado === 'ENVIANDO' ? 4000 : false),
+    refetchInterval: (query) => {
+      const estado = query.state.data?.data?.estado;
+      if (estado === 'ENVIANDO') return 4000;
+      return estado === 'PROGRAMADA' ? 30_000 : false;
+    },
   });
 }
 
@@ -73,5 +82,7 @@ export const useActualizarCampana = () => useAccion(({ id, ...payload }) => actu
 export const useEliminarCampana = () => useAccion(eliminarCampana, { exito: 'Campaña eliminada', error: 'No se pudo eliminar la campaña' });
 export const useEnviarPruebaCampana = () => useAccion(({ id, ...payload }) => enviarPruebaCampana(id, payload), { exito: (r) => r.message, error: 'No se pudo enviar la prueba' });
 export const useEnviarCampana = () => useAccion(({ id, ...payload }) => enviarCampana(id, payload), { exito: (r) => r.message, error: 'No se pudo iniciar el envío', idDe: (v) => v.id });
+export const useProgramarCampana = () => useAccion(({ id, ...payload }) => programarCampana(id, payload), { exito: (r) => r.message, error: 'No se pudo programar la campaña', idDe: (v) => v.id });
+export const useDesprogramarCampana = () => useAccion(desprogramarCampana, { exito: (r) => r.message, error: 'No se pudo detener la programación', idDe: (v) => v });
 export const useCancelarCampana = () => useAccion(cancelarCampana, { exito: 'Envío cancelado', error: 'No se pudo cancelar el envío', idDe: (v) => v });
 export const useReintentarCampana = () => useAccion(reintentarCampana, { exito: (r) => r.message, error: 'No se pudo reintentar', idDe: (v) => v });

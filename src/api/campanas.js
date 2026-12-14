@@ -13,6 +13,8 @@ export const previsualizarCampana = (payload) => datos(client.post('/campanas/pr
 export const contarDestinatariosCampana = (payload) => datos(client.post('/campanas/destinatarios', payload));
 export const enviarPruebaCampana = (id, payload) => datos(client.post(`/campanas/${id}/prueba`, payload));
 export const enviarCampana = (id, payload) => datos(client.post(`/campanas/${id}/enviar`, payload));
+export const programarCampana = (id, payload) => datos(client.post(`/campanas/${id}/programar`, payload));
+export const desprogramarCampana = (id) => datos(client.post(`/campanas/${id}/desprogramar`));
 export const cancelarCampana = (id) => datos(client.post(`/campanas/${id}/cancelar`));
 export const reintentarCampana = (id) => datos(client.post(`/campanas/${id}/reintentar`));
 export const getEnviosCampana = (id, params = {}) => datos(client.get(`/campanas/${id}/envios`, { params }));

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Ban, Copy, Eye, RotateCcw, Trash2 } from 'lucide-react';
 import { PageHeader } from '../../components/shared/PageHeader';
 import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
@@ -10,7 +10,7 @@ import { Pagination } from '../../components/ui/Pagination';
 import { Table } from '../../components/ui/Table';
 import { EstadoCorreo, EstadoEnvio } from '../../components/correos/EstadoCorreo';
 import { VistaPreviaCampana } from '../../components/campanas/VistaPreviaCampana';
-import { CANAL_LABEL, DESTINATARIOS_LABEL, canalesDe, mensajeEliminarCampana } from '../../components/campanas/comunes';
+import { CANAL_LABEL, DESTINATARIOS_LABEL, canalesDe, contenidoDe, mensajeEliminarCampana } from '../../components/campanas/comunes';
 import { formatDateTime } from '../../utils/formatters';
 import { useEnviosCampana, useCancelarCampana, useReintentarCampana, useCrearCampana, useEliminarCampana } from '../../hooks/useCampanas';
 
@@ -56,15 +56,7 @@ export default function CampanaDetalle({ campana }) {
   const duplicarMut = useCrearCampana();
   const eliminarMut = useEliminarCampana();
 
-  const contenido = {
-    titulo: campana.titulo,
-    cuerpo_html: campana.cuerpo_html,
-    texto_whatsapp: campana.texto_whatsapp,
-    imagen: campana.imagen,
-    canal_whatsapp: !!campana.canal_whatsapp,
-    canal_correo: !!campana.canal_correo,
-    destinatarios: campana.destinatarios,
-  };
+  const contenido = contenidoDe(campana);
 
   const duplicar = async () => {
     try {
@@ -109,10 +101,13 @@ export default function CampanaDetalle({ campana }) {
               {DESTINATARIOS_LABEL[campana.destinatarios]} · iniciada {formatDateTime(campana.iniciado_en)}
               {campana.finalizado_en && ` · terminó ${formatDateTime(campana.finalizado_en)}`}
             </p>
+            {campana.origen && (
+              <p className="mt-1 text-sm text-text-secondary">Envío automático de <Link to={`/campanas/${campana.origen.id}`} className="font-semibold text-rose hover:underline">{campana.origen.titulo}</Link></p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" leftIcon={<Eye className="h-4 w-4" />} onClick={() => setVistaPrevia(true)}>Ver mensaje</Button>
-            <Button size="sm" variant="secondary" leftIcon={<Copy className="h-4 w-4" />} onClick={duplicar} loading={duplicarMut.isPending}>Duplicar</Button>
+            <Button size="sm" variant="secondary" leftIcon={<Copy className="h-4 w-4" />} onClick={duplicar} loading={duplicarMut.isPending}>Usar de nuevo</Button>
             {suma('FALLIDO') > 0 && campana.estado !== 'CANCELADO' && (
               <Button size="sm" variant="secondary" leftIcon={<RotateCcw className="h-4 w-4" />} onClick={() => reintentarMut.mutate(campana.id)} loading={reintentarMut.isPending}>Reintentar fallidos</Button>
             )}

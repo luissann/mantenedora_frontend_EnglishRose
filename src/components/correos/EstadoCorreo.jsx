@@ -1,5 +1,6 @@
 const ESTADOS_CORREO = {
   BORRADOR: { label: 'Borrador', className: 'bg-slate-100 text-slate-700' },
+  PROGRAMADA: { label: 'Programada', className: 'bg-violet-100 text-violet-800' },
   ENVIANDO: { label: 'Enviando', className: 'bg-blue-100 text-blue-800' },
   COMPLETADO: { label: 'Enviado', className: 'bg-green-100 text-green-800' },
   CANCELADO: { label: 'Cancelado', className: 'bg-red-100 text-red-800' },
