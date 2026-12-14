@@ -34,6 +34,10 @@ const MensajesIndexPage = lazy(() => import('../pages/Mensajes'));
 const CorreosIndexPage = lazy(() => import('../pages/Correos'));
 const CorreoNuevoPage = lazy(() => import('../pages/Correos/CorreoEditor'));
 const CorreoPaginaPage = lazy(() => import('../pages/Correos/CorreoPagina'));
+// Campañas (WhatsApp y/o correo)
+const CampanasIndexPage = lazy(() => import('../pages/Campanas'));
+const CampanaNuevaPage = lazy(() => import('../pages/Campanas/CampanaEditor'));
+const CampanaPaginaPage = lazy(() => import('../pages/Campanas/CampanaPagina'));
 
 // Pagos
 const PagosIndexPage = lazy(() => import('../pages/Pagos'));
@@ -108,6 +112,11 @@ const router = createBrowserRouter([
       { path: 'correos', element: <CorreosIndexPage /> },
       { path: 'correos/nuevo', element: <CorreoNuevoPage /> },
       { path: 'correos/:id', element: <CorreoPaginaPage /> },
+
+      // Campañas (WhatsApp y/o correo)
+      { path: 'campanas', element: <CampanasIndexPage /> },
+      { path: 'campanas/nueva', element: <CampanaNuevaPage /> },
+      { path: 'campanas/:id', element: <CampanaPaginaPage /> },
 
       // Pagos — se deja accesible solo el flujo de registrar/editar pago desde
       // el perfil de un Alumno; el listado independiente queda bloqueado.

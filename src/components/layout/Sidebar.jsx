@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   LayoutDashboard, GraduationCap, Layers, Clock, Users, Settings, LogOut, X, UserCog, MessageSquareQuote,
-  PenLine, Inbox, Mail, ChevronDown, BookOpen, MessagesSquare, SlidersHorizontal,
+  PenLine, Inbox, Mail, Megaphone, ChevronDown, BookOpen, MessagesSquare, SlidersHorizontal,
 } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
@@ -31,6 +31,7 @@ const MENU = [
     children: [
       { to: '/mensajes', label: 'Mensajes', icon: Inbox, badge: 'mensajes' },
       { to: '/correos', label: 'Correos', icon: Mail },
+      { to: '/campanas', label: 'Campañas', icon: Megaphone },
       { to: '/testimonios', label: 'Testimonios', icon: MessageSquareQuote, badge: 'testimonios' },
     ],
   },
